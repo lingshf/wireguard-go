@@ -118,6 +118,8 @@ func (device *Device) IpcGetOperation(w io.Writer) error {
 			sendf("last_handshake_time_nsec=%d", nano)
 			sendf("tx_bytes=%d", peer.txBytes.Load())
 			sendf("rx_bytes=%d", peer.rxBytes.Load())
+			// [learning] custom key; read it via the raw UAPI socket (see learning/uapi_get.py).
+			sendf("handshake_count=%d", peer.handshakeCount.Load())
 			sendf("persistent_keepalive_interval=%d", peer.persistentKeepaliveInterval.Load())
 
 			device.allowedips.EntriesForPeer(peer, func(prefix netip.Prefix) bool {

@@ -704,6 +704,14 @@ func (peer *Peer) BeginSymmetricSession() error {
 		device.DeleteKeypair(previous)
 	}
 
+	// [learning] sample feature: count and log every completed handshake.
+	role := "responder"
+	if isInitiator {
+		role = "initiator"
+	}
+	count := peer.handshakeCount.Add(1)
+	device.log.Verbosef("%v - [learning] Handshake #%d completed as %s, new keypair index %d", peer, count, role, keypair.localIndex)
+
 	return nil
 }
 

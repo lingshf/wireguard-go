@@ -15,6 +15,8 @@ import (
 	"os"
 	"runtime"
 	"runtime/pprof"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -201,6 +203,27 @@ func TestTwoDevicePing(t *testing.T) {
 	t.Run("ping 1.0.0.2", func(t *testing.T) {
 		pair.Send(t, Pong, nil)
 	})
+}
+
+// [learning] handshake_count must appear in UAPI get and be >= 1 after traffic.
+func TestHandshakeCountUAPI(t *testing.T) {
+	pair := genTestPair(t, false)
+	pair.Send(t, Ping, nil)
+	for i, p := range pair {
+		out, err := p.dev.IpcGet()
+		if err != nil {
+			t.Fatalf("dev%d IpcGet: %v", i, err)
+		}
+		var n int
+		for _, line := range strings.Split(out, "\n") {
+			if v, ok := strings.CutPrefix(line, "handshake_count="); ok {
+				n, _ = strconv.Atoi(v)
+			}
+		}
+		if n < 1 {
+			t.Errorf("dev%d: handshake_count=%d, want >= 1\n%s", i, n, out)
+		}
+	}
 }
 
 func TestUpDown(t *testing.T) {

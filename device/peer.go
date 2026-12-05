@@ -24,6 +24,7 @@ type Peer struct {
 	txBytes           atomic.Uint64  // bytes send to peer (endpoint)
 	rxBytes           atomic.Uint64  // bytes received from peer
 	lastHandshakeNano atomic.Int64   // nano seconds since epoch
+	handshakeCount    atomic.Uint64  // [learning] completed handshakes (keypairs derived)
 
 	endpoint struct {
 		sync.Mutex
