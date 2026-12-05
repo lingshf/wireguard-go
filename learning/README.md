@@ -420,7 +420,7 @@ DEBUG: (wgdemo-b) ... peer(YYYY…YYYY) - [learning] Handshake #1 completed as r
 
 1. **日志**：在 `RoutineSequentialReceiver` 里 `peer.SetEndpointFromPacket` 前后比较新旧 endpoint，变化时打印 “roamed from A to B”，然后在实验中把 veth-b 的 IP 改成 10.10.0.3 观察漫游。
 2. **加密路由**：在 `RoutineSequentialReceiver` 中 `allowedips.Lookup(src) != peer` 的分支已有日志 “Packet with disallowed source address”；把 b 端的 AllowedIPs 改窄，制造这条日志。
-3. **UAPI 写**：仿照 `handlePeerLine` 增加一个可写字段（如 `reset_handshake_count=true`），用 `printf 'set=1\npublic_key=<hex>\nreset_handshake_count=true\n\n' | sudo socat - UNIX-CONNECT:/var/run/wireguard/wgdemo-a.sock` 测试。
+3. **UAPI 写**：仿照 `handlePeerLine` 增加一个可写字段（如 `reset_handshake_count=true`），用 `printf 'set=1\npublic_key=<hex>\nreset_handshake_count=true\n\n' | sudo socat - UNIX-CONNECT:/var/run/wireguard/wgdemo-a.sock` 测试（需 `sudo apt install socat`）。
 4. **定时器**：把 `KeepaliveTimeout` 改短，用 tcpdump 观察 32 字节的 keepalive 包（`length 32`）。
 
 改完的通用流程：**改代码 → `go vet ./device/` → `go test ./device/` → `make` → `sudo ./learning/demo.sh ./wireguard-go`**。
@@ -449,7 +449,24 @@ DEBUG: (wgdemo-b) ... peer(YYYY…YYYY) - [learning] Handshake #1 completed as r
 
 ---
 
-## 7. 延伸阅读
+## 7. 验证状态
+
+在 WSL Ubuntu 24.04（内核 6.18，`CONFIG_TUN=m`、`CONFIG_WIREGUARD=m`、`CONFIG_NET_NS=y`、`CONFIG_VETH=y`，`/dev/net/tun` 存在）
+从 GitHub 全新 clone `learning` 分支后：
+
+| 项目 | 状态 |
+|---|---|
+| 脚本无 CRLF、`bash -n learning/demo.sh`、`python3 -m py_compile learning/uapi_get.py` | ✅ 已验证 |
+| `demo.sh` 非 root 时报 `ERROR: run with sudo`；`uapi_get.py` 无参数时打印用法 | ✅ 已验证 |
+| `uapi_get.py` 对模拟 UAPI 服务器的 `get=1` 交互、隐藏 `private_key`、显示 `handshake_count` | ✅ 已验证 |
+| `make` 编译、`go test ./device/`（含 `TestHandshakeCountUAPI`） | ⏳ 待用户验证（环境未安装 Go） |
+| 4.4 两个 namespace 互 ping、`wg show`、tcpdump 抓包 | ⏳ 待用户验证（需 sudo + `wireguard-tools`、`tcpdump`） |
+| 5.4 stock vs learning 输出对比 | ⏳ 待用户验证 |
+| 6 节 Delve 调试 | ⏳ 待用户验证 |
+
+---
+
+## 8. 延伸阅读
 
 - 白皮书：<https://www.wireguard.com/papers/wireguard.pdf>（第 5 节协议，第 6 节定时器）
 - 协议说明：<https://www.wireguard.com/protocol/>
